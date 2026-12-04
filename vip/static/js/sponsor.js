@@ -92,6 +92,12 @@
         //   desc                          标签页与弹窗用的完整介绍，可再比 tagline 详一点
         //   highlights[]                  卖点小徽章，建议 2~3 条
         //   cta / accent                  按钮文字 / 品牌色（用于光晕）
+        //   extra                         可选。卡内第二个链接（如 WorkBuddy 的自动签到脚本），
+        //                                 渲染成一枚可点的标签，排在卖点徽章下方，形如
+        //                                 { text: '自动签到脚本', url: 'https://...', icon: 'fas fa-bolt' }
+        //                                 icon 可省略。为避免 <a> 套 <a>（浏览器会拆开，点击
+        //                                 行为不可预期），卡片改由一层透明的覆盖式链接承接
+        //                                 整卡点击，见 sp-hit 相关代码与样式。
         //   internal                      自家招商位填 true，链接不再打 sponsored 标记
         //   banner                        可选。配了就在轮播卡里渲染整张大图，见下方示例
         //
@@ -113,6 +119,7 @@
         // 尺寸建议：桌面 1200×160（约 7.5:1），手机另配一张 750×260（约 2.9:1）。
         // 直接把桌面横条塞到 390px 的手机屏上只有 ~46px 高，字会糊，务必配 srcMobile。
         // 图片加载失败会自动退回信息卡，不会留白块。
+        // 顺序即展示顺序，第一位是打开页面时轮播卡停靠的那张（当前是自家招商位）。
         sponsors: [
             {
                 // 自家招商位，非付费链接：internal 为 true 时不打 sponsored 标记
@@ -120,9 +127,9 @@
                 id: 'promo-slot',
                 name: '广告位招商',
                 url: 'https://cdn.jsdmirror.com/gh/88lin/picx-images-hosting@master/weixin.jpg',
-                tagline: '四大黄金广告位虚位以待：播放器轮播、推荐广告页、顶部横幅、首页弹窗（可选）。日均访问 2000+，按周按月都能投，素材随时换、当天上线。欢迎咨询报价与档期。',
-                desc: '四个位置任你挑：轮播卡视线必经、用户停留最久、推荐广告页展示较全、顶部横幅全站常驻、首页弹窗首屏拦截，转化最直接。按周或按月皆可，素材随时换、当天生效。日活2000+，位置不多，先到先得。联系我聊报价与排期。',
-                highlights: ['轮播广告位', '按周起投门槛低', '日均 2000+ 曝光', '当天上线'],
+                tagline: '两个黄金广告位虚位以待：播放器下方轮播卡、推荐广告页。日均访问 2000+，按周按月都能投，素材随时换、当天上线。顶部横幅与首页弹窗可按需开启。',
+                desc: '轮播卡视线必经、用户停留最久；推荐广告页可放完整介绍与卖点。按周或按月皆可，素材随时换、当天生效。日活 2000+，位置不多，先到先得。顶部横幅、首页弹窗两个位置默认关闭，需要时也能单独开启。联系我聊报价与排期。',
+                highlights: ['轮播广告位', '推荐广告页', '按周起投门槛低', '日均 2000+ 曝光'],
                 cta: '联系我',
                 accent: '#0067f7',
                 internal: true
@@ -132,33 +139,50 @@
                 name: 'SheApi',
                 logo: 'https://cdn.jsdmirror.com/gh/88lin/picx-images-hosting@master/ScreenShot_2026-08-06_174058_726.webp',
                 url: 'https://www.sheapi.top/sign-up?aff=MvcR',
-                tagline: '可靠高效的 API 中转服务，提供 gpt-6-astra、grok-4.7、glm-5.3 等模型。Codex 倍率补贴低至 0.06，GPT-Image-2 生图每张 0.04。受邀注册送 $1 体验金，每日签到得额度。',
-                desc: '可靠高效的 API 中转服务提供商，主要提供 gpt-6-astra、kimi-k3、grok-4.7、glm-5.3、deepseek-v4.1-flash 等主流模型的高稳定中转能力。Codex 倍率补贴低至 0.06，GPT-Image-2 生图每张 0.04。受邀注册送 $1 体验金，每日签到还可领取专属免费额度。',
-                highlights: ['Codex 倍率补贴低至 0.08', 'GPT-Image-2 生图每张 0.04', '受邀注册送 $1 体验金', '每日签到可领免费额度'],
+                tagline: '可靠高效的 API 中转，覆盖 claude-opus-5.5、GPT-6.2 Astra、gpt-6.2-sol、deepseek-v4.1-flash、gpt-image-2.6。Codex 倍率补贴低至 0.06，生图每张 0.04，受邀注册送 $1。',
+                desc: '是一家可靠高效的 API 中转服务提供商，主要提供 claude-opus-5.5、GPT-6.2 Astra、gpt-6.2-sol、deepseek-v4.1-flash、gpt-image-2.6 等主流模型的高稳定中转能力，Codex 倍率补贴低至 0.06，gpt-image-2.6 生图每张 0.04。受邀注册送 $1 体验金，每日签到还可领取专属免费额度。',
+                highlights: ['Codex 倍率低至 0.06', 'gpt-image-2.6 每张 0.04', '受邀注册送 $1', '每日签到领额度'],
                 cta: '立即体验',
                 accent: '#1e88e5'
             },
             {
-                id: 'workbuddy-auto-signin',
-                name: 'WorkBuddy 自动签到',
-                logo: 'https://download.codebuddy.cn/web/workbuddy/0bebf86e38e7d71ff0c313d661e7753ff996c54e/assets/workbuddy-logo-WhgOvEF7.png',
-                url: 'https://github.com/88lin/workbuddy-auto-signin',
-                tagline: '自动领取 WorkBuddy 每日签到积分、Buddy 旅行礼物、派 Buddy 出发、开盲盒、连登兑换、断登补签的开源脚本。支持 Windows / macOS 定时任务，零 Token 静默运行，完全免费。',
-                desc: '一个可以自动领取 WorkBuddy 每日签到积分、Buddy 旅行礼物、派 Buddy 出发、开盲盒、领任务奖励、连登兑换、断登补签的自动化脚本。Windows / macOS 定时任务，一句话交给 AI 自动配好，零 Token 静默运行。',
-                highlights: ['自动签到', '静默运行', '连登奖励', '开盲盒抽奖', '派 Buddy', '旅行礼物'],
-                cta: '免费开源',
-                accent: '#4d6bff'
+                id: 'workbuddy',
+                name: 'WorkBuddy',
+                logo: 'https://cdn.jsdmirror.com/gh/88lin/picx-images-hosting@master/workbuddy-logo.png',
+                url: 'https://www.workbuddy.cn/events/invite?inviteCode=zfq2zjs0sxqt',
+                tagline: '腾讯出品的全能 AI 工作台，Hy4 flash 限时免费。注册送 2000 积分、每月再赠 500，可用 MiniMax-M4、Kimi-K3.1 Pro、GLM-5.4、DeepSeek-V4.1-Flash 等模型。',
+                desc: '腾讯出品的全能 AI 工作台，说出要求、开始执行任务、交付完整成果。Hy4 flash 模型限时免费使用，注册即可获取 2000 积分，每月再赠送 500 积分，可用 MiniMax-M4、Kimi-K3.1 Pro、GLM-5.4、DeepSeek-V4.1-Flash 等模型。另可配合卡内的自动签到脚本，每日积分、Buddy 旅行礼物、盲盒、任务奖励一键领取。',
+                highlights: ['注册送 2000 积分', '每月再赠 500', 'Hy4 flash 限时免费', '腾讯出品'],
+                cta: '免费注册',
+                accent: '#4d6bff',
+                // 卡内第二个链接：不占用轮播位，也不和主按钮抢点击
+                extra: {
+                    text: '自动签到脚本',
+                    url: 'https://88lin.github.io/workbuddy-auto-signin',
+                    icon: 'fas fa-bolt'
+                }
             },
             {
                 id: 'agentrouter',
                 name: 'Agent Router',
                 logo: 'https://cdn.jsdmirror.com/gh/88lin/picx-images-hosting@master/90C5FAD072EA247822CB88BB32512A41.webp',
                 url: 'https://agentrouter.org/register?aff=G5Sl',
-                tagline: '免费公益大模型 API 平台，支持 claude-opus-5.5、GPT-6-Astra、gpt-6.1-sol、deepseek-v4-flash。注册送 $125，每日签到 $25，被邀再得 $50。',
-                desc: '免费公益大模型 API 平台，支持 claude-opus-5.5、GPT-6-Astra、gpt-6.1-sol、deepseek-v4-flash 等主流模型，国内直连。注册送 $125，每日签到得 $25，被邀得 $50，支持 GitHub / LinuxDo 登录。',
-                highlights: ['注册送 $125', '每日签到 $25', '被邀得 $50', 'GitHub / LinuxDo 登录'],
+                tagline: '免费公益大模型 API 平台，支持 gemini-4-carbon、gemini-4-neon、GPT-6.2 Sol、deepseek-v4.1-flash，国内直连。注册送 $175，每日签到 $25，被邀再得 $50。',
+                desc: '免费公益大模型 API 平台，支持 gemini-4-carbon、gemini-4-neon、GPT-6.2 Sol、deepseek-v4.1-flash 等主流模型，国内直连。注册送 $175（每日签到得 $25，被邀得 $50），支持 GitHub / LinuxDo 登录。',
+                highlights: ['注册送 $175', '每日签到 $25', '被邀得 $50', 'GitHub / LinuxDo 登录'],
                 cta: '免费领取',
                 accent: '#5f4dff'
+            },
+            {
+                id: 'anyrouter',
+                name: 'Any Router',
+                logo: 'https://cdn.jsdmirror.com/gh/88lin/picx-images-hosting@master/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20260907170036_114_2.webp',
+                url: 'https://anyrouter.top/register?aff=woX5',
+                tagline: '免费公益大模型 API 平台，可用 gemini-4-carbon、gemini-4-neon、gpt-6.1-sol 等顶级模型。被邀得 $50，每日签到随机额度。',
+                desc: '免费公益大模型 API 平台，可用 gemini-4-carbon、gemini-4-neon、gpt-6.1-sol 等顶级模型。被邀得 $50，每日签到随机额度。',
+                highlights: ['被邀得 $50', '每日签到随机额度', '免费公益', '顶级模型'],
+                cta: '免费注册',
+                accent: '#5f6bff'
             }
         ]
     };
@@ -226,6 +250,30 @@
         a.href = sponsor.url;
         a.target = '_blank';
         a.rel = sponsor.internal ? 'noopener noreferrer' : LINK_REL;
+        return a;
+    }
+
+    // 整块点击层：一张透明的绝对定位 <a> 盖在卡片内容上方。
+    // 不把整张卡直接写成 <a>，是因为 WorkBuddy 这类赞助商要在卡内再挂第二个
+    // 链接（自动签到脚本）；<a> 里套 <a> 会被浏览器拆开，点击落到哪一层不可预期。
+    // 主按钮因此退化成 span（视觉不变），由这层负责打开主链接。
+    function hitLayer(sponsor) {
+        var a = link(sponsor, 'sp-hit');
+        a.setAttribute('aria-label', sponsor.name);
+        return a;
+    }
+
+    // 卡内第二个链接：标签样式，另开新窗口，不计入付费链接
+    function extraLink(sponsor) {
+        var e = sponsor.extra;
+        if (!e || !e.url || !e.text) { return null; }
+        var a = el('a', 'sp-extra');
+        a.href = e.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        if (e.icon) { a.appendChild(icon(e.icon)); }
+        a.appendChild(document.createTextNode(e.text));
+        a.appendChild(icon('fas fa-arrow-up-right-from-square'));
         return a;
     }
 
@@ -414,7 +462,17 @@
             body.appendChild(el('span', 'sp-name', sponsor.name));
             body.appendChild(el('span', 'sp-tagline', sponsor.tagline));
             var chip = chips(sponsor);
-            if (chip) { body.appendChild(chip); }
+            // 第二入口与卖点徽章同排：桌面端一行放得下，就不额外占一行
+            var extra = extraLink(sponsor);
+            if (chip || extra) {
+                var meta = el('span', 'sp-chips-row');
+                if (chip) { meta.appendChild(chip); }
+                if (extra) {
+                    meta.appendChild(extra);
+                    slide.classList.add('sp-slide--extra');
+                }
+                body.appendChild(meta);
+            }
             slide.appendChild(body);
             slide.appendChild(ctaBox(sponsor));
         }
@@ -441,6 +499,7 @@
                 slide.textContent = '';
                 slide.classList.remove('sp-slide--img');
                 fillAsCard(slide, sponsor);
+                slide.insertBefore(hitLayer(sponsor), slide.firstChild);
                 syncCardMode();
             });
 
@@ -467,14 +526,23 @@
             card.classList.toggle('sp-card--img', imgs > 0 && imgs === slides.length);
         }
 
+        // 切换一张 slide 的可见 / 可交互状态。可交互性要落到卡内的链接上：
+        // slide 现在是 div，光凭 div 的 tabIndex 拦不住里面的 <a> 被 Tab 聚焦。
+        function setActive(slide, on) {
+            slide.classList.toggle('is-active', on);
+            slide.setAttribute('aria-hidden', on ? 'false' : 'true');
+            var links = slide.querySelectorAll('a');
+            for (var i = 0; i < links.length; i++) {
+                links[i].tabIndex = on ? 0 : -1;
+            }
+        }
+
         list.forEach(function (sponsor, i) {
-            var slide = link(sponsor, 'sp-slide' + (i === 0 ? ' is-active' : ''));
+            var slide = el('div', 'sp-slide');
             if (sponsor.accent) {
                 var glow = rgba(sponsor.accent, 0.5);
                 if (glow) { slide.style.setProperty('--sp-accent', glow); }
             }
-            slide.setAttribute('aria-hidden', i === 0 ? 'false' : 'true');
-            if (i !== 0) { slide.tabIndex = -1; }
 
             var spec = conf.mode === 'card' ? null : bannerSpec(sponsor, conf);
             if (spec) {
@@ -482,6 +550,10 @@
             } else {
                 fillAsCard(slide, sponsor);
             }
+            // 点击层放在最前面：z-index 保证它盖住内容，而 DOM 顺序保证 Tab 先到
+            // 主链接、再到卡内的第二入口，读屏和键盘的顺序都是先主后次
+            slide.insertBefore(hitLayer(sponsor), slide.firstChild);
+            setActive(slide, i === 0);
 
             track.appendChild(slide);
             slides.push(slide);
@@ -499,10 +571,7 @@
         function show(next) {
             index = (next + slides.length) % slides.length;
             slides.forEach(function (slide, i) {
-                var on = i === index;
-                slide.classList.toggle('is-active', on);
-                slide.setAttribute('aria-hidden', on ? 'false' : 'true');
-                if (on) { slide.removeAttribute('tabindex'); } else { slide.tabIndex = -1; }
+                setActive(slide, i === index);
             });
             if (dots) {
                 dots.forEach(function (dot, i) {
@@ -621,7 +690,7 @@
         wrap.appendChild(head);
 
         list.forEach(function (sponsor) {
-            var row = link(sponsor, 'sp-row');
+            var row = el('div', 'sp-row');
             if (sponsor.accent) { row.style.setProperty('--sp-accent', sponsor.accent); }
 
             row.appendChild(logoBox(sponsor, 152, 52));
@@ -631,10 +700,20 @@
             body.appendChild(name);
             body.appendChild(el('div', 'sp-row-desc', sponsor.desc));
             var chip = chips(sponsor);
-            if (chip) { body.appendChild(chip); }
+            var extra = extraLink(sponsor);
+            if (chip || extra) {
+                var meta = el('div', 'sp-chips-row');
+                if (chip) { meta.appendChild(chip); }
+                if (extra) { meta.appendChild(extra); }
+                body.appendChild(meta);
+            }
             row.appendChild(body);
 
             row.appendChild(ctaBox(sponsor, 'div'));
+
+            // 同轮播卡：整行由一个覆盖链接承接点击，主按钮只是视觉元素。
+            // 同样放在最前面，保证 Tab 先到主链接再到第二入口。
+            row.insertBefore(hitLayer(sponsor), row.firstChild);
             wrap.appendChild(row);
         });
 
@@ -699,6 +778,9 @@
             cta.appendChild(document.createTextNode(sponsor.cta || '了解更多'));
             cta.appendChild(icon('fas fa-arrow-right'));
             card.appendChild(cta);
+
+            var extra = extraLink(sponsor);
+            if (extra) { card.appendChild(extra); }
 
             var mutedRow = el('label', 'sp-dialog-mute');
             var box = document.createElement('input');

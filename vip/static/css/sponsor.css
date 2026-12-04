@@ -105,6 +105,15 @@
     white-space: nowrap;
 }
 
+/* 卖点徽章和第二入口同排：放不下时整枚标签换行，不把徽章拆散 */
+.sp-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
 /* ── 通用：CTA 按钮（沿用 .notice-text a 的实心青色药丸） ─────────────── */
 .sp-cta {
     flex: 0 0 auto;
@@ -300,6 +309,7 @@
 
 .sp-slide {
     grid-area: slide;
+    position: relative;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -313,6 +323,74 @@
        等时长对淡时中间会有一段两张都是半透明的时刻，两段文案糊在一起像重影。
        这里让旧的先快速退场(.24s)，新的延迟 .14s 再进场，重叠区就基本没了。 */
     transition: opacity .24s ease, transform .42s var(--sp-ease);
+}
+
+/* 整块点击层：一张透明 <a> 铺满 slide，承接「点卡片任意位置」的跳转。
+   slide 本身是 div 而不是 <a> —— WorkBuddy 卡内要再放第二个链接（.sp-extra），
+   <a> 套 <a> 会被浏览器拆开，所以主按钮退化成 span，跳转全交给这一层。 */
+.sp-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 14px;
+}
+
+.sp-hit:focus-visible {
+    outline: 3px solid rgba(0, 159, 247, .55);
+    outline-offset: 2px;
+}
+
+/* 卡内第二入口（例：WorkBuddy 自动签到脚本）。
+   刻意不做成第二个按钮 —— 它跟 .sp-chips 用同一套标签语言（同字号、同内距、
+   同圆角），只把底色压深一档、加个箭头表示可点，既在主 CTA 旁边不抢焦点，
+   也不会像白底描边药丸那样在浅色卡上糊成一块。 */
+.sp-extra {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 700;
+    line-height: 1;
+    /* 比徽章的 #0b7fbe 再深一档：底衬也是加深的，字不跟着深就会掉到 3.8:1 以下 */
+    color: #0067a8;
+    background: rgba(0, 159, 247, .14);
+    border: 1px solid rgba(0, 159, 247, .2);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .25s ease, color .25s ease, border-color .25s ease;
+}
+
+.sp-extra i {
+    font-size: .66rem;
+}
+
+.sp-extra i:first-child {
+    color: #ff9f43;
+}
+
+.sp-extra i:last-child {
+    opacity: .5;
+    transition: opacity .25s ease;
+}
+
+.sp-extra:hover {
+    background: rgba(0, 159, 247, .24);
+    border-color: rgba(0, 159, 247, .45);
+    color: #004f85;
+}
+
+.sp-extra:hover i:last-child {
+    opacity: 1;
+}
+
+.sp-extra:focus-visible {
+    outline: 2px solid rgba(0, 159, 247, .55);
+    outline-offset: 2px;
 }
 
 .sp-slide.is-active {
@@ -531,6 +609,7 @@
 
 /* 与页面 .disclaimer / .history-list li 同款的信息块样式 */
 .sp-row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 18px;
@@ -541,6 +620,17 @@
     text-decoration: none;
     color: var(--dark, #06000cf0);
     transition: transform .3s var(--sp-ease), box-shadow .3s ease;
+}
+
+/* 标签页里描述块比轮播卡松，标签跟着放大半档 */
+.sp-row .sp-extra {
+    padding: 6px 12px;
+    font-size: .78rem;
+}
+
+/* 行内圆角是不对称的，点击层的焦点描边跟着走 */
+.sp-row .sp-hit {
+    border-radius: inherit;
 }
 
 .sp-row:hover {
@@ -676,6 +766,12 @@
     padding: 13px 20px;
     font-size: 1rem;
     text-decoration: none;
+}
+
+.sp-dialog-card .sp-extra {
+    margin-top: 12px;
+    padding: 7px 14px;
+    font-size: .82rem;
 }
 
 .sp-dialog-close {
@@ -824,6 +920,30 @@
     .sp-slide .sp-chips {
         display: none;
     }
+    /* 带第二入口的卡多占一行，只给这类卡加行，别给所有卡都留空档 */
+    .sp-slide--extra {
+        grid-template-areas:
+            "logo  name"
+            "tag   tag"
+            "extra extra"
+            "cta   cta";
+    }
+    /* 手机端徽章整排隐藏，这一格只剩第二入口，所以 grid-area 要落在它的容器上。
+       没有第二入口的卡直接不渲染这一格，否则会多出一条 0 高度的空行 + 10px 行距。
+       注意用后代选择器：.sp-chips-row 挂在 .sp-body 里，而 .sp-body 在手机端
+       display: contents 只是布局上摊平，DOM 父节点仍是 .sp-body。 */
+    .sp-slide .sp-chips-row {
+        display: none;
+    }
+    .sp-slide--extra .sp-chips-row {
+        display: flex;
+        grid-area: extra;
+        justify-self: start;
+    }
+    .sp-slide .sp-extra {
+        padding: 6px 12px;
+        font-size: .78rem;
+    }
     .sp-slide > .sp-cta {
         grid-area: cta;
     }
@@ -936,6 +1056,8 @@
     .sp-slide,
     .sp-cta,
     .sp-cta i,
+    .sp-extra,
+    .sp-extra i,
     .sp-row,
     .sp-nav,
     .sp-dots button,
