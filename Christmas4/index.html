@@ -177,6 +177,7 @@ html[data-skin="velvet"] .hero-orn{max-width:130px;color:var(--accent)}
 .tag{margin:11px 0 0;font:400 14px/1.7 var(--f-cn);letter-spacing:.16em;color:var(--ink-2)}
 .gesture-hint{margin:16px 0 0;font:400 11.5px/1.5 var(--f-ui);letter-spacing:.03em;color:var(--ink-3)}
 
+.composer::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong),transparent);pointer-events:none}
 .composer{margin-top:24px;padding:14px 15px 10px;border-radius:var(--radius-panel);background:var(--surface);border:1px solid var(--line);
   box-shadow:var(--shadow);backdrop-filter:blur(20px) saturate(125%);pointer-events:auto;position:relative;
   opacity:0;transform:translateY(12px);transition:opacity 1.2s ease .2s,transform 1.4s var(--ease) .2s,border-color .3s}
@@ -531,10 +532,10 @@ html[data-skin="crystal"] .letter-card::after{content:"";position:absolute;right
 html[data-skin="crystal"] .seal{border-radius:8px;color:#9ff5e5}
 html[data-skin="crystal"] .lc-act.liked,html[data-skin="crystal"] .like-btn-sm[aria-pressed="true"]{color:var(--accent)}
 
-.empty-state{padding:30px 20px;text-align:center;border:1px dashed var(--line-strong);border-radius:var(--radius-card);background:var(--surface-soft)}
-.empty-art{width:58px;height:44px;margin:0 auto 14px;color:var(--accent);opacity:.85}
-.empty-art svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
-.empty-title{margin:0;font:500 16px/1.5 var(--f-cn);letter-spacing:.06em;color:var(--ink)}
+.empty-state{padding:34px 22px 28px;text-align:center;border:1px solid var(--line);border-radius:var(--radius-card);background:radial-gradient(ellipse at 50% 12%,var(--accent-soft),transparent 62%),var(--surface-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.empty-art{width:76px;height:58px;margin:0 auto 16px;color:var(--accent);filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}
+.empty-art svg{width:100%;height:100%;overflow:visible}
+.empty-title{margin:0;font:500 17px/1.5 var(--f-cn);letter-spacing:.05em;color:var(--ink)}
 .empty-sub{margin:8px auto 16px;max-width:26em;font:400 13px/1.7 var(--f-cn);color:var(--ink-2)}
 .load-more-wrap{margin-top:16px;display:flex;justify-content:center}
 
@@ -869,12 +870,14 @@ html[data-skin="crystal"] #toastAct{border-radius:4px}
   .cd-l{display:none}
   .top-r{gap:4px}
   .ib{width:35px;height:35px}
-  #btnPure{display:none}
+  #btnPure,#btnSnow{display:none}
+  .dock{gap:1px}
+  .dock-sep{display:none}
+  .swatch-btn{width:27px}
+  .dock-btn{width:32px}
+  .party-btn{padding:0 9px;margin-left:0}
   .hero{width:136px}
   .title{font-size:27px}
-  .swatch-btn{width:28px}
-  .dock-btn{width:34px}
-  .party-btn{padding:0 10px}
   .field-row2{grid-template-columns:1fr}
 }
 @media (max-height:780px) and (min-width:821px){
@@ -900,6 +903,9 @@ body.has-drawer .composer,body.has-drawer .dock{display:none}
   body.has-drawer .editorial{margin-top:-150px}
   body.has-drawer .gesture-hint{display:none}
   body.has-drawer .top-r,body.has-drawer .dock{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+}
+@supports not (backdrop-filter:blur(1px)){
+  .composer,.chapters-box,.dock,.drawer,.modal-card,.cd,.ib,.brand{background-color:var(--surface-solid)}
 }
 @media (hover:none),(pointer:coarse){
   .tree-star:hover .star-tip{opacity:0}
@@ -1249,6 +1255,10 @@ body.has-drawer .composer,body.has-drawer .dock{display:none}
         <div class="switch-row">
           <div class="switch-copy"><span>镜头自动环绕</span><small>关闭后保留你的手动拖拽角度</small></div>
           <button type="button" class="switch" id="swSpin" role="switch" aria-checked="true" aria-label="镜头自动环绕"><span class="sw-track"><i></i></span></button>
+        </div>
+        <div class="switch-row">
+          <div class="switch-copy"><span>省电帧率（30 帧）</span><small>手机默认开启，降温省电；高刷屏可关掉换更顺滑的 60 帧</small></div>
+          <button type="button" class="switch" id="swFpsCap" role="switch" aria-checked="false" aria-label="省电帧率 30 帧"><span class="sw-track"><i></i></span></button>
         </div>
         <div class="btn-row">
           <button type="button" class="btn-soft" id="btnResetView">重置视角</button>
@@ -3195,6 +3205,7 @@ let started = false, T = 0, time = 0, paused = STILL, last = 0, raf = 0;
 let fadeMul = 1, seekTo = null, audioArmed = false, pure = false;
 let uiCh = -1, uiOpen = false, uiLive = false, uiCtl = false;
 let autoTimer = 0, partyBusy = false, bloomLevel = 1, lastNonZeroSnow = 1;
+let fpsCap30 = coarse;
 let drawerTab = 'letters', syncSkinLight = false;
 const afterSeekCbs = [];
 const paneScroll = { letters: 0, studio: 0 };
@@ -3710,10 +3721,14 @@ function toggleDrawer(tab) {
 }
 
 /* 打开抽屉「写一封」 */
+function updateComposeToggleCopy() {
+  const hasDraft = !!($('#cText').value.trim() || $('#cRecipient').value.trim());
+  $('#composeToggleLabel').textContent = !$('#composeForm').hidden ? '收起信纸' : hasDraft ? '继续写未寄出的祝福' : '写一封祝福';
+}
 function setComposeExpanded(open) {
   $('#btnComposeToggle').setAttribute('aria-expanded', String(open));
   $('#composeForm').hidden = !open;
-  $('#composeToggleLabel').textContent = open ? '收起信纸' : '写一封祝福';
+  updateComposeToggleCopy();
 }
 function openCompose(prefill = {}) {
   openDrawer('letters', { focus: false });
@@ -3721,7 +3736,7 @@ function openCompose(prefill = {}) {
   if (prefill.author !== undefined) $('#cAuthor').value = prefill.author;
   else if (!$('#cAuthor').value) $('#cAuthor').value = readLocal('noel.nickname', '');
   if (prefill.recipient !== undefined) $('#cRecipient').value = prefill.recipient;
-  if (prefill.text !== undefined) $('#cText').value = prefill.text;
+  if (prefill.text !== undefined && (prefill.text || !$('#cText').value)) $('#cText').value = prefill.text;
   if (prefill.tag && TAG_META[prefill.tag]) selectRadio('#cTags', b => b.dataset.tag === prefill.tag);
   if (prefill.color && COLOR_META[prefill.color]) selectRadio('#cColors', b => b.dataset.color === prefill.color);
   updateComposeCount();
@@ -3795,7 +3810,7 @@ const cloud = {
 const likeBusy = new Set(), promotingIds = new Set();
 let currentModalMsg = null, incomingShare = null, incomingOpened = false;
 let highlightStarId = '', highlightUntil = 0;
-let pollTimer = 0, healthTimer = 0;
+let pollTimer = 0, healthTimer = 0, lastReconnectTry = 0, pollFailures = 0;
 
 function isLoopbackHost() { return location.hostname === '127.0.0.1' || location.hostname === 'localhost'; }
 function resolveApiBase() {
@@ -3983,7 +3998,14 @@ async function fetchCloudList(opts = {}) {
 }
 
 async function pollCloud() {
-  if (cloud.state !== 'online' || cloud.onlyHidden || document.hidden) return;
+  if (document.hidden || cloud.onlyHidden) return;
+  if (cloud.state !== 'online') {
+    if (navigator.onLine && Date.now() - lastReconnectTry > 60000) {
+      lastReconnectTry = Date.now();
+      checkCloud({ silent: true });
+    }
+    return;
+  }
   try {
     const d = await apiFetch('?limit=10', { noCache: true, timeout: 8000 });
     const incoming = (d.messages || []).map(normalizeCloud).filter(m => m.id);
@@ -4007,7 +4029,14 @@ async function pollCloud() {
     }
     if (incoming.length) cloud.lastLatestId = incoming[0].id;
     if (!document.activeElement || !document.activeElement.closest('#messageList')) renderMessages();
-  } catch (e) { /* 后台静默轮询失败不打断观赏 */ }
+    pollFailures = 0;
+  } catch (e) {
+    pollFailures++;
+    if (pollFailures >= 2) {
+      cloud.state = 'offline';
+      updateCloudBadges();
+    }
+  }
 }
 
 function visibleMessages() {
@@ -4190,7 +4219,7 @@ function renderMessages(keepFocus = false) {
   if (!list.length) {
     const empty = makeEl('div', 'empty-state');
     const art = makeEl('div', 'empty-art'); art.setAttribute('aria-hidden', 'true');
-    art.innerHTML = '<svg viewBox="0 0 64 48"><rect x="4" y="8" width="56" height="36" rx="5"/><path d="M5 10l27 19 27-19M12 40l16-14M52 40L36 26"/><path d="M52 2l1.5 4.5L58 8l-4.5 1.5L52 14l-1.5-4.5L46 8l4.5-1.5z" fill="currentColor"/></svg>';
+    art.innerHTML = '<svg viewBox="0 0 80 60" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="40" cy="31" r="27" stroke-width="0.9" stroke-dasharray="2 4" opacity="0.45"/><ellipse cx="40" cy="32" rx="31" ry="13" stroke-width="0.8" opacity="0.22" transform="rotate(-14 40 32)"/><rect x="16" y="20" width="48" height="32" rx="4" fill="currentColor" fill-opacity="0.07" stroke-width="1.4"/><path d="M18 22l22 16 22-16M19 50l15-13M61 50L46 37" stroke-width="1.25"/><path d="M40 31l2.2 4.5 4.8.6-3.5 3.3.9 4.7-4.4-2.4-4.4 2.4.9-4.7-3.5-3.3 4.8-.6z" fill="currentColor" stroke="none"/><path d="M67 6l1.4 4.2L72.5 11l-4.1 1.4L67 16.5l-1.4-4.1-4.1-1.4 4.1-1.3z" fill="currentColor" stroke="none"/><circle cx="13" cy="14" r="1.2" fill="currentColor" stroke="none" opacity="0.75"/></svg>';
     const hasFilter = cloud.filterTag !== 'all' || !!cloud.query.trim();
     let title, sub, btnLabel;
     if (cloud.onlyHidden) { title = '没有已隐藏的留言'; sub = '被收起的留言会放在这里，随时可以恢复公开。'; btnLabel = ''; }
@@ -4439,6 +4468,65 @@ function clearFeedback() { const f = $('#cFeedback'); f.hidden = true; f.textCon
 function showFeedback(msg) { const f = $('#cFeedback'); f.hidden = false; f.textContent = msg; }
 function updateComposeCount() { $('#cCount').textContent = Array.from($('#cText').value).length + '/120'; }
 
+/* 未寄出的文字只在当前浏览器保存，不上传 */
+const RICH_DRAFT_KEY = 'noel4.draft.v1', QUICK_DRAFT_KEY = 'noel4.quickDraft.v1';
+let richDraftTimer = 0, quickDraftTimer = 0, draftEditedSinceRestore = false;
+function updateQuickDraftUI() {
+  const n = Array.from(wishInput.value).length;
+  $('#wishCount').textContent = n + '/60';
+  wishForm.classList.toggle('has-text', n > 0);
+}
+function queueRichDraft() {
+  draftEditedSinceRestore = true;
+  clearTimeout(richDraftTimer);
+  richDraftTimer = setTimeout(() => {
+    const text = $('#cText').value, recipient = $('#cRecipient').value;
+    if (!text.trim() && !recipient.trim()) store(RICH_DRAFT_KEY, '');
+    else storeJSON(RICH_DRAFT_KEY, {
+      text, recipient,
+      author: $('#cAuthor').value,
+      tag: $('#cTags [aria-checked="true"]') ? $('#cTags [aria-checked="true"]').dataset.tag : 'wish',
+      color: $('#cColors [aria-checked="true"]') ? $('#cColors [aria-checked="true"]').dataset.color : 'gold',
+    });
+    updateComposeToggleCopy();
+  }, 240);
+}
+function queueQuickDraft() {
+  draftEditedSinceRestore = true;
+  clearTimeout(quickDraftTimer);
+  quickDraftTimer = setTimeout(() => storeJSON(QUICK_DRAFT_KEY, wishInput.value), 200);
+}
+function clearRichDraft() {
+  clearTimeout(richDraftTimer);
+  store(RICH_DRAFT_KEY, '');
+  updateComposeToggleCopy();
+}
+function clearQuickDraft() {
+  clearTimeout(quickDraftTimer);
+  store(QUICK_DRAFT_KEY, '');
+}
+function restoreLocalDrafts() {
+  const quick = readJSON(QUICK_DRAFT_KEY, '');
+  if (typeof quick === 'string') wishInput.value = Array.from(quick).slice(0, 60).join('');
+  updateQuickDraftUI();
+
+  const d = readJSON(RICH_DRAFT_KEY, null);
+  if (d && typeof d === 'object' && !Array.isArray(d)) {
+    if (typeof d.text === 'string') $('#cText').value = Array.from(d.text).slice(0, 120).join('');
+    if (typeof d.recipient === 'string') $('#cRecipient').value = Array.from(d.recipient).slice(0, 16).join('');
+    if (typeof d.author === 'string') $('#cAuthor').value = Array.from(d.author).slice(0, 16).join('');
+    if (TAG_META[d.tag]) selectRadio('#cTags', b => b.dataset.tag === d.tag);
+    if (COLOR_META[d.color]) selectRadio('#cColors', b => b.dataset.color === d.color);
+  }
+  updateComposeCount();
+  updateComposeToggleCopy();
+}
+function finishDraftRestore() {
+  if (draftEditedSinceRestore) return;
+  restoreLocalDrafts();
+  requestAnimationFrame(() => { if (!draftEditedSinceRestore) restoreLocalDrafts(); });
+}
+
 /* ───────────────────────── 心愿星上树动画（视觉与数据分离） ───────────────────────── */
 function wishStart() {
   const az = Math.atan2(cam.pos[0], cam.pos[2]) + (rnd() - 0.5) * 1.2;
@@ -4516,9 +4604,9 @@ async function handleQuickSubmit(e) {
   const r = await submitWishData({ text, author: readLocal('noel.nickname', ''), tag: 'wish', color: themeColorForTag('wish') });
   btn.disabled = false;
   if (!r.ok) { toast(r.message, '编辑', () => openCompose({ text: wishInput.value })); wishInput.focus(); return; }
-  if (r.dropped) { wishInput.value = ''; wishForm.classList.remove('has-text'); return; }
-  wishInput.value = ''; wishForm.classList.remove('has-text');
-  $('#wishCount').textContent = '0/60';
+  if (r.dropped) { wishInput.value = ''; clearQuickDraft(); updateQuickDraftUI(); return; }
+  wishInput.value = ''; clearQuickDraft();
+  updateQuickDraftUI();
   ensureSceneLitForAction();
   flyMessageVisual(r.message, { localOnly: !r.cloud && !r.fallback });
   if (drawerOpenState && drawerTab === 'letters') renderMessages();
@@ -4557,6 +4645,7 @@ async function handleComposeSubmit(e) {
       return;
     }
     $('#cText').value = ''; $('#cRecipient').value = ''; updateComposeCount();
+    clearRichDraft();
     if (r.dropped) return;
     if (window.innerWidth <= 820) setComposeExpanded(false);
     ensureSceneLitForAction();
@@ -4996,7 +5085,7 @@ function drawStationery(ctx, rx, ry, rw, rh, art, opts) {
   star4Path(ctx, sx + sw / 2, sy + sh * 0.36, landscape ? 12 : 14, 4.5); ctx.fill();
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   ctx.font = '500 10px "Jost", sans-serif'; ctx.fillText('NOËL', sx + sw / 2, sy + sh * 0.6);
-  ctx.fillText('2026', sx + sw / 2, sy + sh * 0.76);
+  ctx.fillText(String(new Date().getFullYear()), sx + sw / 2, sy + sh * 0.76);
   ctx.globalAlpha = 0.32; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(sx - 4, sy + sh + 2, 23, 0, TAU); ctx.stroke();
   ctx.beginPath(); ctx.arc(sx - 4, sy + sh + 2, 17, 0, TAU); ctx.stroke();
@@ -5181,7 +5270,8 @@ function downloadPostcard() {
   cardCanvas.toBlob(blob => {
     if (!blob) { toast('生成贺卡失败，请重试'); return; }
     const url = URL.createObjectURL(blob);
-    downloadBlobUrl(url, '圣诞贺卡-' + (opts.to || '星光') + '-' + dateStamp() + '.png');
+    const safeTo = (opts.to || '星光').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 24) || '星光';
+    downloadBlobUrl(url, '圣诞贺卡-' + safeTo + '-' + dateStamp() + '.png');
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     toast('高清贺卡 PNG 已下载');
   }, 'image/png');
@@ -5321,7 +5411,8 @@ function syncUI() {
 let ftAvg = 16.7, ftN = 0;
 function adapt(raw) {
   if (STILL || raw <= 0 || raw > 0.5) return;
-  ftAvg += (raw * 1000 - ftAvg) * 0.06;
+  const normalizedMs = raw * 1000 * (fpsCap30 ? 0.5 : 1);
+  ftAvg += (normalizedMs - ftAvg) * 0.06;
   if (++ftN < 80) return;
   ftN = 0;
   if (ftAvg > 27 && renderScale > 0.56) { renderScale = Math.max(0.55, renderScale * 0.86); resize(); }
@@ -5330,9 +5421,10 @@ function adapt(raw) {
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
+  if (document.hidden) { last = now; return; }
+  if (fpsCap30 && last && now - last < 1000 / 30) return;
   const raw = (now - last) / 1000;
   last = now;
-  if (document.hidden) return;
   const dt = clamp(raw, 0, 0.05);
   time += dt;
   if (!started) T = 0.9 + (time * 0.55) % 1.6;
@@ -5471,6 +5563,9 @@ function bindCanvasEvents() {
 
 /* ───────────────────────── 事件绑定与初始化 ───────────────────────── */
 function updateVh() { docEl.style.setProperty('--vh', (window.innerHeight * 0.01).toFixed(2) + 'px'); }
+function syncResponsiveCopy() {
+  wishInput.placeholder = innerWidth <= 370 ? '写一句祝福…' : coarse ? '写下祝福，点亮今夜' : '写下祝福，回车点亮它';
+}
 function armAuto() {
   clearTimeout(autoTimer);
   if (started || incomingShare || STILL || NOAUDIO === null) return;
@@ -5577,7 +5672,17 @@ function bindGlobalInputs() {
 
   document.addEventListener('fullscreenchange', syncFullscreenUI);
   document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
-  window.addEventListener('resize', () => { updateVh(); if (!glFailed) resize(); });
+  window.addEventListener('resize', () => { updateVh(); syncResponsiveCopy(); if (!glFailed) resize(); });
+  window.addEventListener('online', () => {
+    lastReconnectTry = Date.now();
+    checkCloud({ silent: true, force: true }).then(ok => {
+      if (ok && localItems.length) toast('网络已恢复 · 本机留言可在卡片上发布到云端');
+    });
+  });
+  window.addEventListener('offline', () => {
+    cloud.state = 'offline';
+    updateCloudBadges();
+  });
   window.addEventListener('orientationchange', () => setTimeout(updateVh, 150));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', updateVh);
 
@@ -5612,12 +5717,12 @@ function bindUIControls() {
 
   // 左栏心愿输入与章节
   wishForm.addEventListener('submit', handleQuickSubmit);
-  wishInput.addEventListener('input', () => {
-    const n = Array.from(wishInput.value).length;
-    $('#wishCount').textContent = n + '/60';
-    wishForm.classList.toggle('has-text', n > 0);
+  wishInput.addEventListener('input', () => { updateQuickDraftUI(); queueQuickDraft(); });
+  $('#btnOpenCompose').addEventListener('click', () => {
+    const text = wishInput.value.trim();
+    openCompose({ text });
+    if (text) { wishInput.value = ''; clearQuickDraft(); updateQuickDraftUI(); }
   });
-  $('#btnOpenCompose').addEventListener('click', () => openCompose({ text: wishInput.value.trim() }));
   $('#wishTotal').addEventListener('click', () => openDrawer('letters'));
   $('#btnMobileInbox').addEventListener('click', () => openDrawer('letters'));
   $('#btnModeStatus').addEventListener('click', openCloudDetails);
@@ -5699,6 +5804,14 @@ function bindUIControls() {
     $('#swSpin').setAttribute('aria-checked', String(autoSpin));
     store('noel.autospin', autoSpin ? '1' : '0');
   });
+  fpsCap30 = readLocal('noel.fps30', coarse ? '1' : '0') === '1';
+  $('#swFpsCap').setAttribute('aria-checked', String(fpsCap30));
+  $('#swFpsCap').addEventListener('click', () => {
+    fpsCap30 = !fpsCap30;
+    $('#swFpsCap').setAttribute('aria-checked', String(fpsCap30));
+    store('noel.fps30', fpsCap30 ? '1' : '0');
+    toast(fpsCap30 ? '省电帧率已开启 · 约 30 帧' : '省电帧率已关闭 · 跟随屏幕刷新率');
+  });
   $$('#camPresets [data-cam]').forEach(b => b.addEventListener('click', () => setPreset(Number(b.dataset.cam))));
   $('#btnResetView').addEventListener('click', resetView);
   $('#btnAmbience').addEventListener('click', toggleAmbience);
@@ -5713,9 +5826,11 @@ function bindUIControls() {
     }
   });
   $('#composeForm').addEventListener('submit', handleComposeSubmit);
-  $('#cText').addEventListener('input', updateComposeCount);
-  $$('#cTags [role="radio"]').forEach(b => b.addEventListener('click', () => selectRadio('#cTags', x => x === b)));
-  $$('#cColors [role="radio"]').forEach(b => b.addEventListener('click', () => selectRadio('#cColors', x => x === b)));
+  $('#cText').addEventListener('input', () => { updateComposeCount(); queueRichDraft(); });
+  $('#cAuthor').addEventListener('input', queueRichDraft);
+  $('#cRecipient').addEventListener('input', queueRichDraft);
+  $$('#cTags [role="radio"]').forEach(b => b.addEventListener('click', () => { selectRadio('#cTags', x => x === b); queueRichDraft(); }));
+  $$('#cColors [role="radio"]').forEach(b => b.addEventListener('click', () => { selectRadio('#cColors', x => x === b); queueRichDraft(); }));
   const promptBox = $('#promptList');
   PROMPTS.forEach((p, i) => {
     const b = makeEl('button', 'prompt-chip', p);
@@ -5728,7 +5843,7 @@ function bindUIControls() {
       else if (Array.from(p).length <= 120) $('#cText').value = p;
       else toast('这句灵感太长了，先精简一下');
       if (!$('#cAuthor').value) $('#cAuthor').value = readLocal('noel.nickname', '');
-      updateComposeCount(); clearFeedback();
+      updateComposeCount(); clearFeedback(); queueRichDraft();
       $('#cText').focus();
       try { $('#cText').setSelectionRange($('#cText').value.length, $('#cText').value.length); } catch (e) { /* 忽略 */ }
     });
@@ -5848,6 +5963,7 @@ function initNoelUI() {
   if (uiInited) return;
   uiInited = true;
   updateVh();
+  syncResponsiveCopy();
   applyTheme(themeKey);
   applySkin(skinKey, false, true);
   setSoundUI(false);
@@ -5855,6 +5971,8 @@ function initNoelUI() {
   updateCloudBadges();
   initStarLayer();
   bindUIControls();
+  finishDraftRestore();
+  window.addEventListener('load', finishDraftRestore, { once: true });
   bindGlobalInputs();
   bindCanvasEvents();
   setInterval(tickCountdown, 1000);
@@ -5874,7 +5992,7 @@ function boot() {
     get paused() { return paused; }, get skin() { return skinKey; }, get theme() { return themeKey; },
     get drawerOpen() { return drawerOpenState; },
     get cloudState() { return { state: cloud.state, base: cloud.base, count: cloud.items.length, localCount: localItems.length, unread: cloud.unread, admin: cloud.adminUnlocked }; },
-    get info() { return { q: qKey, hdr: G && G.hdr, renderer: G && G.name, w: W, h: H, needles: DATA.tree && DATA.tree.n, drawFrac, renderScale, skin: skinKey, theme: themeKey, glFailed }; },
+    get info() { return { q: qKey, hdr: G && G.hdr, renderer: G && G.name, w: W, h: H, needles: DATA.tree && DATA.tree.n, drawFrac, renderScale, fpsCap: fpsCap30 ? 30 : 0, skin: skinKey, theme: themeKey, glFailed }; },
     runTo(t) {
       while (T < t) {
         const prev = T, d = Math.min(1 / 30, t - T);
